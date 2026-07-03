@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FORGE v3 · Sistema de Treino — Brunno</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Archivo+Black&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0B0C0F; --surface:#14161B; --raised:#1B1E25; --line:#262A33; --line-soft:#1D2028;
+  --text:#F0F1F3; --dim:#8A92A0; --faint:#565E6C;
+  --signal:#E8562A; --signal-hot:#FF6B3D; --signal-dim:#8F3A20;
+  --steel:#5C8AA3; --ok:#6FA97C; --warn:#D9A441;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;line-height:1.5;-webkit-font-smoothing:antialiased}
+.mono{font-family:'IBM Plex Mono',monospace}
+.wrap{max-width:860px;margin:0 auto;padding:0 20px}
+.hazard{height:6px;background:repeating-linear-gradient(-45deg,var(--signal) 0 12px,transparent 12px 24px);opacity:.85}
+
+/* HERO */
+.hero{padding:52px 0 36px;position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
+.hero::before{content:"FORGE";position:absolute;right:-30px;bottom:-52px;font-family:'Archivo Black',sans-serif;
+  font-size:190px;color:transparent;-webkit-text-stroke:1px rgba(232,86,42,.10);pointer-events:none;letter-spacing:-.02em}
+.eyebrow{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.3em;color:var(--signal);margin-bottom:14px}
+.hero h1{font-family:'Archivo Black',sans-serif;font-size:clamp(40px,7.5vw,68px);line-height:.92;text-transform:uppercase}
+.hero h1 span{color:var(--signal)}
+.hero .sub{margin-top:16px;color:var(--dim);font-size:15px;max-width:580px}
+
+/* COMMAND */
+.command{padding:28px 0;border-bottom:1px solid var(--line);background:linear-gradient(180deg,rgba(232,86,42,.03),transparent)}
+.cc-grid{display:grid;grid-template-columns:1.4fr repeat(3,1fr);gap:10px}
+.cc-main{background:var(--surface);border:1px solid var(--signal);padding:20px;position:relative;overflow:hidden}
+.cc-main::after{content:"";position:absolute;top:0;right:0;width:60px;height:6px;
+  background:repeating-linear-gradient(-45deg,var(--signal) 0 8px,transparent 8px 16px)}
+.cc-label{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.24em;color:var(--faint)}
+.cc-main .cc-value{font-family:'Archivo Black',sans-serif;font-size:clamp(26px,4vw,36px);text-transform:uppercase;line-height:1;margin-top:8px}
+.cc-main .cc-value em{color:var(--signal);font-style:normal}
+.cc-main .cc-sub{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--dim);margin-top:8px}
+.cc-stat{background:var(--surface);border:1px solid var(--line);padding:16px 14px;display:flex;flex-direction:column;justify-content:space-between}
+.cc-stat .cc-num{font-family:'Archivo Black',sans-serif;font-size:clamp(28px,4.5vw,40px);line-height:1;margin-top:10px}
+.cc-stat .cc-num small{font-size:.45em;color:var(--faint);font-family:'IBM Plex Mono',monospace}
+.cc-stat.hot .cc-num{color:var(--signal)}
+@media(max-width:700px){.cc-grid{grid-template-columns:1fr 1fr}.cc-main{grid-column:1/-1}}
+
+/* PHASES */
+.phases{padding:34px 0;border-bottom:1px solid var(--line)}
+.section-label{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.26em;color:var(--faint);margin-bottom:18px}
+.section-label b{color:var(--signal)}
+.timeline{display:flex;gap:8px}
+.phase{flex:1;background:var(--surface);border:1px solid var(--line);padding:16px 14px;cursor:pointer;transition:border-color .15s;position:relative}
+.phase:hover{border-color:var(--signal-dim)}
+.phase.active{border-color:var(--signal)}
+.phase.current::before{content:"VOCÊ ESTÁ AQUI";position:absolute;top:-9px;left:12px;background:var(--signal);color:#0B0C0F;
+  font-family:'IBM Plex Mono',monospace;font-size:8px;letter-spacing:.14em;padding:2px 8px;font-weight:600}
+.phase .p-num{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.2em;color:var(--signal)}
+.phase .p-name{font-family:'Archivo',sans-serif;font-weight:700;font-size:14px;text-transform:uppercase;margin:6px 0 3px}
+.phase .p-dates{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--faint)}
+.phase-detail{margin-top:16px;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--signal);padding:18px 20px;font-size:14px;color:var(--dim);display:none}
+.phase-detail.show{display:block}
+.phase-detail b{color:var(--text)}
+.phase-detail ul{margin:10px 0 0 18px}
+.phase-detail li{margin-bottom:6px}
+@media(max-width:640px){.timeline{flex-direction:column}}
+
+/* RULES */
+.rules{padding:34px 0;border-bottom:1px solid var(--line)}
+.rules-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.rule{background:var(--surface);border:1px solid var(--line);padding:16px}
+.rule .r-title{font-family:'Archivo',sans-serif;font-weight:700;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--signal);margin-bottom:6px}
+.rule p{font-size:13px;color:var(--dim)}
+.rule p b{color:var(--text)}
+
+/* DAY NAV */
+.daynav-wrap{position:sticky;top:0;z-index:50;background:rgba(11,12,15,.96);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);padding:12px 0}
+.daynav{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.daynav::-webkit-scrollbar{display:none}
+.dbtn{flex:1;min-width:112px;background:var(--surface);border:1px solid var(--line);color:var(--dim);
+  padding:11px 10px;cursor:pointer;text-align:left;transition:all .15s;font-family:'Inter',sans-serif;position:relative}
+.dbtn:hover{border-color:var(--signal-dim)}
+.dbtn.active{background:var(--raised);border-color:var(--signal);color:var(--text)}
+.dbtn.next::after{content:"PRÓXIMO";position:absolute;top:4px;right:6px;font-family:'IBM Plex Mono',monospace;
+  font-size:7px;letter-spacing:.12em;color:var(--signal)}
+.dbtn .d-letter{font-family:'Archivo Black',sans-serif;font-size:17px;text-transform:uppercase;display:block}
+.dbtn .d-focus{font-size:10.5px;display:block;margin-top:2px}
+.dbtn.mmii .d-letter{color:var(--signal)}
+.dbtn:not(.mmii) .d-letter{color:var(--steel)}
+
+/* DAY CONTENT */
+.day-section{padding:30px 0 8px;display:none;position:relative}
+.day-section.show{display:block;animation:fadeIn .25s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.ghost-num{position:absolute;top:-6px;right:-10px;font-family:'Archivo Black',sans-serif;font-size:170px;line-height:1;
+  color:transparent;-webkit-text-stroke:1px rgba(232,86,42,.12);pointer-events:none;user-select:none}
+.day-header .d-tag{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.24em;color:var(--signal)}
+.day-header h2{font-family:'Archivo Black',sans-serif;font-size:clamp(26px,5vw,38px);text-transform:uppercase;line-height:1.05;margin-top:6px}
+.day-header h2 span{display:block;color:var(--faint);font-size:.5em;letter-spacing:.06em}
+.day-header .d-intent{color:var(--dim);font-size:14px;margin-top:10px;max-width:620px}
+.day-header .d-intent b{color:var(--text)}
+
+.ex-list{margin-top:22px;display:flex;flex-direction:column;gap:12px}
+.ex{background:var(--surface);border:1px solid var(--line);padding:18px 18px 16px}
+.ex.key{border-left:3px solid var(--signal)}
+.ex-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.ex-name{font-family:'Archivo',sans-serif;font-weight:700;font-size:16px;text-transform:uppercase;letter-spacing:.02em}
+.ex-key-tag{font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.18em;color:var(--signal);border:1px solid var(--signal-dim);padding:2px 7px;margin-left:8px;vertical-align:middle}
+.ex-scheme{font-family:'IBM Plex Mono',monospace;font-size:13px;white-space:nowrap}
+.ex-scheme .rir{color:var(--faint);font-size:11px}
+.ex-cue{font-size:13px;color:var(--dim);margin-top:8px;max-width:640px}
+
+/* SET GRID */
+.set-table{margin-top:14px;display:flex;flex-direction:column;gap:6px;max-width:420px}
+.set-head{display:grid;grid-template-columns:64px 1fr 1fr 40px;gap:8px;
+  font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.16em;color:var(--faint);padding:0 2px}
+.set-row{display:grid;grid-template-columns:64px 1fr 1fr 40px;gap:8px;align-items:center}
+.set-num{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--faint)}
+.set-num b{color:var(--signal)}
+.set-row input{background:var(--bg);border:1px solid var(--line);color:var(--text);
+  font-family:'IBM Plex Mono',monospace;font-size:15px;padding:9px 10px;outline:none;width:100%;text-align:center}
+.set-row input:focus{border-color:var(--signal)}
+.set-top-flag{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--ok);text-align:center}
+.ex-note-row{display:flex;gap:10px;margin-top:10px;align-items:flex-end;flex-wrap:wrap}
+.field{display:flex;flex-direction:column;gap:4px;flex:1;min-width:220px}
+.field label{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.16em;color:var(--faint)}
+.field input[type=text]{background:var(--bg);border:1px solid var(--line);color:var(--text);
+  font-family:'Inter',sans-serif;font-size:13px;padding:10px 12px;outline:none;width:100%}
+.field input:focus{border-color:var(--signal)}
+.save-flag{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.1em;color:var(--ok);opacity:0;transition:opacity .2s;padding-bottom:11px}
+.save-flag.on{opacity:1}
+.ex-last{margin-top:10px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--faint)}
+.ex-last span{color:var(--steel)}
+
+.finish-bar{margin:24px 0 30px}
+.finish-btn{width:100%;background:var(--signal);color:#0B0C0F;border:none;cursor:pointer;
+  font-family:'Archivo Black',sans-serif;font-size:17px;text-transform:uppercase;letter-spacing:.06em;
+  padding:18px;transition:background .15s}
+.finish-btn:hover{background:var(--signal-hot)}
+.finish-note{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--faint);margin-top:8px;text-align:center}
+.finish-note b{color:var(--ok)}
+
+/* CHARTS */
+.charts{padding:36px 0;border-bottom:1px solid var(--line)}
+.chart-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:12px}
+.chart-card{background:var(--surface);border:1px solid var(--line);padding:16px}
+.chart-card .ch-name{font-family:'Archivo',sans-serif;font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.04em}
+.chart-card .ch-delta{font-family:'IBM Plex Mono',monospace;font-size:11px;margin-top:2px}
+.chart-card .ch-delta.up{color:var(--ok)}
+.chart-card .ch-delta.flat{color:var(--faint)}
+.chart-card svg{width:100%;height:110px;margin-top:10px;display:block}
+.chart-empty{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--faint);padding:34px 0;text-align:center}
+
+/* REPORT */
+.report{padding:36px 0;border-bottom:1px solid var(--line)}
+.report-table{width:100%;border-collapse:collapse}
+.report-table th{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.16em;color:var(--faint);text-align:left;
+  padding:10px 12px;border-bottom:1px solid var(--line)}
+.report-table td{padding:12px;border-bottom:1px solid var(--line-soft);font-size:13px}
+.report-table .rt-ex{font-family:'Archivo',sans-serif;font-weight:600;text-transform:uppercase;font-size:12.5px}
+.report-table .mono{font-size:12.5px}
+.status{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.1em;padding:3px 9px;white-space:nowrap}
+.status.up{color:var(--ok);border:1px solid rgba(111,169,124,.4)}
+.status.stall{color:var(--warn);border:1px solid rgba(217,164,65,.4)}
+.status.none{color:var(--faint);border:1px solid var(--line)}
+.report-summary{margin-top:16px;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--signal);
+  padding:16px 18px;font-size:13px;color:var(--dim)}
+.report-summary b{color:var(--text)}
+@media(max-width:640px){.report-table th:nth-child(3),.report-table td:nth-child(3){display:none}}
+
+/* WEEKMAP */
+.weekmap{padding:34px 0;border-bottom:1px solid var(--line)}
+.wm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.wm-card{background:var(--surface);border:1px solid var(--line);padding:14px}
+.wm-card .wm-t{font-family:'Archivo',sans-serif;font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--steel);margin-bottom:6px}
+.wm-card p{font-size:13px;color:var(--dim)}
+.wm-card p b{color:var(--text)}
+.wm-note{margin-top:14px;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--steel);padding:14px 18px;font-size:13px;color:var(--dim)}
+.wm-note b{color:var(--text)}
+
+/* DATA */
+.data-section{padding:34px 0 8px}
+.data-actions{display:flex;gap:10px;flex-wrap:wrap}
+.data-btn{background:var(--surface);border:1px solid var(--line);color:var(--text);cursor:pointer;
+  font-family:'Archivo',sans-serif;font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.08em;
+  padding:13px 22px;transition:border-color .15s}
+.data-btn:hover{border-color:var(--signal)}
+.data-note{margin-top:12px;font-size:12px;color:var(--faint);max-width:600px}
+footer{padding:34px 0 60px}
+.footer-line{font-family:'Archivo Black',sans-serif;text-transform:uppercase;letter-spacing:.04em;font-size:clamp(18px,3.5vw,26px);line-height:1.2;color:var(--raised);-webkit-text-stroke:1px var(--faint)}
+.footer-line b{color:var(--signal);-webkit-text-stroke:0}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--raised);
+  border:1px solid var(--signal);color:var(--text);padding:14px 24px;font-family:'IBM Plex Mono',monospace;font-size:12px;
+  letter-spacing:.06em;transition:transform .3s ease;z-index:100;max-width:90vw;text-align:center}
+.toast.show{transform:translateX(-50%) translateY(0)}
+
+/* PHASE TRANSITION ALERT */
+.phase-alert{display:none;border-bottom:1px solid var(--line);background:linear-gradient(90deg,rgba(232,86,42,.14),rgba(232,86,42,.04))}
+.phase-alert.show{display:block}
+.phase-alert .pa-inner{max-width:860px;margin:0 auto;padding:16px 20px;display:flex;gap:14px;align-items:flex-start}
+.phase-alert .pa-icon{font-family:'Archivo Black',sans-serif;font-size:20px;color:var(--signal);line-height:1.2}
+.phase-alert .pa-title{font-family:'Archivo',sans-serif;font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--signal)}
+.phase-alert .pa-text{font-size:13px;color:var(--dim);margin-top:3px;max-width:640px}
+.phase-alert .pa-text b{color:var(--text)}
+</style>
+</head>
+<body>
+
+<div class="hazard"></div>
+
+<div class="phase-alert" id="phase-alert">
+  <div class="pa-inner">
+    <div class="pa-icon">▲</div>
+    <div>
+      <div class="pa-title" id="pa-title"></div>
+      <div class="pa-text" id="pa-text"></div>
+    </div>
+  </div>
+</div>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">FORGE · SISTEMA DE TREINO v3 · CICLO JUL 2026 → JAN 2027</div>
+    <h1>Construído<br>série a <span>série</span>.</h1>
+    <p class="sub">Hipertrofia com prioridade absoluta em membros inferiores, integrada à preparação Hyrox — Open Masculino, Rio de Janeiro, novembro. Agora com registro por série: reps e carga, sessão a sessão. A verdade do treino está aqui, não na memória.</p>
+  </div>
+</header>
+
+<section class="command">
+  <div class="wrap">
+    <div class="cc-grid">
+      <div class="cc-main">
+        <div class="cc-label">PRÓXIMA SESSÃO</div>
+        <div class="cc-value" id="cc-next">—</div>
+        <div class="cc-sub" id="cc-next-sub"></div>
+      </div>
+      <div class="cc-stat hot">
+        <div class="cc-label">ROTAÇÃO ATUAL</div>
+        <div class="cc-num" id="cc-rotation">1<small>/CICLO</small></div>
+      </div>
+      <div class="cc-stat">
+        <div class="cc-label">SESSÕES CONCLUÍDAS</div>
+        <div class="cc-num" id="cc-total">0</div>
+      </div>
+      <div class="cc-stat">
+        <div class="cc-label">SEMANAS ATÉ A PROVA</div>
+        <div class="cc-num" id="cc-race">—</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="phases">
+  <div class="wrap">
+    <div class="section-label">PERIODIZAÇÃO — <b>TOQUE PARA DETALHAR</b></div>
+    <div class="timeline">
+      <div class="phase" data-phase="0" data-start="2026-07-01" data-end="2026-09-30">
+        <div class="p-num">FASE 01</div><div class="p-name">Construção</div><div class="p-dates">JUL → FIM SET</div>
+      </div>
+      <div class="phase" data-phase="1" data-start="2026-10-01" data-end="2026-11-15">
+        <div class="p-num">FASE 02</div><div class="p-name">Específico Hyrox</div><div class="p-dates">OUT → PROVA</div>
+      </div>
+      <div class="phase" data-phase="2" data-start="2026-11-16" data-end="2027-01-31">
+        <div class="p-num">FASE 03</div><div class="p-name">Definição</div><div class="p-dates">PÓS-PROVA → JAN</div>
+      </div>
+    </div>
+    <div class="phase-detail" data-detail="0">
+      <b>Bulk enxuto com prioridade MMII.</b> Superávit calórico pequeno (~200–300 kcal), alvo 73 → ~75,5 kg até fim de setembro. A ficha abaixo é desta fase.
+      <ul>
+        <li><b>Musculação:</b> rotação contínua de 5 dias, MMII 2× por rotação, intensidade alta (RIR 1–2 nos principais).</li>
+        <li><b>Hyrox:</b> 3× semana às 18h como base de condicionamento.</li>
+        <li><b>Deload:</b> a cada 6 semanas — cargas −20%, séries −1. Semanas: ~10/ago e ~21/set.</li>
+      </ul>
+    </div>
+    <div class="phase-detail" data-detail="1">
+      <b>A prova assume o comando.</b> Manutenção calórica. Musculação sustenta o músculo construído.
+      <ul>
+        <li><b>Musculação:</b> volume −35%, mantém intensidade. MMII pesado 1× por rotação + 1 sessão técnica leve.</li>
+        <li><b>Hyrox:</b> 3–4× semana, corrida estruturada (intervalados de 1 km) e simulados de estação.</li>
+        <li><b>Últimas 2 semanas:</b> taper — volume −50%, chegar recuperado, forte e abastecido.</li>
+      </ul>
+    </div>
+    <div class="phase-detail" data-detail="2">
+      <b>O corte que revela o trabalho.</b> Déficit moderado (~400–500 kcal), alvo 8–9% no auge do verão.
+      <ul>
+        <li><b>Musculação:</b> mesma estrutura, cargas mantidas o máximo possível — é o que segura massa magra em déficit.</li>
+        <li><b>Cardio:</b> Hyrox como ferramenta de gasto + LISS opcional. Proteína ~2,2 g/kg.</li>
+        <li>Detalhamento completo junto com o plano de dieta.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="rules">
+  <div class="wrap">
+    <div class="section-label">REGRAS DO PROGRAMA — LEIA UMA VEZ, APLIQUE SEMPRE</div>
+    <div class="rules-grid">
+      <div class="rule"><div class="r-title">Progressão dupla</div>
+        <p>Quando fechar <b>todas as séries no topo da faixa de reps</b>, suba a carga (2,5–5 kg) e volte ao piso da faixa. O registro por série abaixo é exatamente o que decide isso.</p></div>
+      <div class="rule"><div class="r-title">RIR — reps na reserva</div>
+        <p><b>RIR 1</b> = parar a 1 rep da falha. Nos exercícios-chave de MMII, RIR 1–2 é inegociável.</p></div>
+      <div class="rule"><div class="r-title">Articulações</div>
+        <p>Dor em amplitude profunda: <b>reduza amplitude, não carga</b>. Rampa de aquecimento (50% e 75%) antes de cada exercício-chave.</p></div>
+      <div class="rule"><div class="r-title">Sono é treino</div>
+        <p>Dormiu &lt;5h30? Corte a última série de cada exercício. Volume que você não recupera é volume perdido.</p></div>
+    </div>
+  </div>
+</section>
+
+<div class="daynav-wrap"><div class="wrap"><div class="daynav" id="daynav"></div></div></div>
+
+<main class="wrap" id="days-container"></main>
+
+<section class="charts">
+  <div class="wrap">
+    <div class="section-label">CURVAS DE PROGRESSÃO — <b>TOP SET DOS EXERCÍCIOS-CHAVE</b></div>
+    <div class="chart-grid" id="chart-grid"></div>
+  </div>
+</section>
+
+<section class="report">
+  <div class="wrap">
+    <div class="section-label">RELATÓRIO DE CICLO</div>
+    <table class="report-table">
+      <thead><tr><th>EXERCÍCIO-CHAVE</th><th>TOP SET</th><th>EVOLUÇÃO</th><th>ÚLT. REGISTRO</th><th>STATUS</th></tr></thead>
+      <tbody id="report-body"></tbody>
+    </table>
+    <div class="report-summary" id="report-summary"></div>
+  </div>
+</section>
+
+<section class="weekmap">
+  <div class="wrap">
+    <div class="section-label">ENCAIXE COM O HYROX — GESTÃO DE INTERFERÊNCIA</div>
+    <div class="wm-grid">
+      <div class="wm-card"><div class="wm-t">Separação de estímulos</div><p>Musculação <b>7h15</b>, Hyrox <b>18h</b> — ~11h de separação. É o que a ciência de treino concorrente pede (mínimo 6h).</p></div>
+      <div class="wm-card"><div class="wm-t">Rotação contínua</div><p>A ficha roda <b>1→2→3→4→5→1...</b> independente do dia da semana. O sistema conta por você.</p></div>
+      <div class="wm-card"><div class="wm-t">Regra de colisão</div><p>Hyrox pesado de perna? <b>Antecipe o próximo dia de superior</b> e empurre o MMII. Uma troca, nunca um pulo.</p></div>
+      <div class="wm-card"><div class="wm-t">Frequência Hyrox</div><p>Consolidar <b>3× semana</b>. Na Fase 1 é base aeróbica — a prova se constrói na Fase 2.</p></div>
+    </div>
+    <div class="wm-note"><b>Sinal de alerta:</b> cargas de MMII estagnadas por 2 rotações + sono piorando + aulas Hyrox mais difíceis do que deveriam = sobrecarga acumulada. Adiante o deload em uma semana.</div>
+  </div>
+</section>
+
+<section class="data-section">
+  <div class="wrap">
+    <div class="section-label">SEUS DADOS — BACKUP E RESTAURAÇÃO</div>
+    <div class="data-actions">
+      <button class="data-btn" onclick="exportData()">↓ Exportar backup (.json)</button>
+      <button class="data-btn" onclick="document.getElementById('import-file').click()">↑ Importar backup</button>
+      <input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(this)">
+    </div>
+    <p class="data-note">Os dados vivem neste navegador (localStorage). Exporte um backup semanal — protege 6 meses de histórico e serve para migrar entre dispositivos. Backups da v2 são aceitos.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="footer-line">A perna que você quer não é desejo.<br>É <b>dado acumulado</b>.</div>
+  </div>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= PROGRAMA ================= */
+const RACE_DATE = new Date("2026-11-15"); // ajustar quando sair a data oficial
+
+const PROGRAM = [
+  {
+    letter:"1", short:"MMII A", focus:"Quadríceps dominante", mmii:true,
+    intent:"O dia mais importante do ciclo. <b>Quadríceps é a prioridade nº 1</b> — aqui é onde 'não pego tão pesado' morre. Aquecimento em rampa nos dois primeiros, depois intensidade real.",
+    exercises:[
+      {id:"agachamento", name:"Agachamento livre (barra)", scheme:"4 × 6–8", sets:4, rir:"RIR 1–2", key:true,
+       cue:"Rampa: 2 séries de aquecimento (50%, 75%) — não registre as de aquecimento. Profundidade até onde a técnica segura."},
+      {id:"hack", name:"Hack machine", scheme:"3 × 8–10", sets:3, rir:"RIR 1–2", key:true,
+       cue:"Ponto de partida: 35 kg/lado. Meta da Fase 1: 50 kg/lado nas mesmas reps. Pés mais baixos = mais quadríceps."},
+      {id:"legpress", name:"Leg press 45°", scheme:"3 × 10–12", sets:3, rir:"RIR 2",
+       cue:"Pés baixos e próximos. Excêntrica de 3 segundos — é onde o quadríceps cresce."},
+      {id:"extensora", name:"Cadeira extensora", scheme:"3 × 12–15 + drop", sets:3, rir:"até falha na última",
+       cue:"Última série: drop set (−40% até a falha de novo). Segure 1s no topo."},
+      {id:"pant-pe", name:"Panturrilha em pé", scheme:"4 × 10–12", sets:4, rir:"RIR 1",
+       cue:"Amplitude total, pausa de 1s embaixo. Panturrilha responde a amplitude, não a meia rep pesada."},
+      {id:"abs-a", name:"Abdome: cable crunch + prancha", scheme:"3 × 12–15 + 3 × 45s", sets:3, rir:"—", track:true,
+       cue:"Registre a carga do cable crunch nas 3 séries. Prancha: 3 × 45s na sequência, sem registro."}
+    ]
+  },
+  {
+    letter:"2", short:"PEITO + TRÍCEPS", focus:"Empurrar horizontal", mmii:false,
+    intent:"Superior mantém o que já é forte. Volume eficiente, intensidade alta — a energia da semana pertence às pernas.",
+    exercises:[
+      {id:"supino-reto", name:"Supino reto (barra)", scheme:"4 × 6–8", sets:4, rir:"RIR 1–2", key:true,
+       cue:"Registre a carga TOTAL por lado. Ponto de partida: 37,5 kg/lado na faixa 6–8."},
+      {id:"supino-incl", name:"Supino inclinado (halteres)", scheme:"3 × 8–10", sets:3, rir:"RIR 2",
+       cue:"Seus 36 kg estão sólidos. Alongue embaixo — halteres descem além da linha da barra."},
+      {id:"crucifixo", name:"Crucifixo no cabo/máquina", scheme:"3 × 12–15", sets:3, rir:"RIR 2",
+       cue:"Tensão contínua, sem descanso no topo."},
+      {id:"paralelas", name:"Paralelas (ou supino fechado)", scheme:"3 × 8–10", sets:3, rir:"RIR 2",
+       cue:"Peso corporal? Registre 0 kg e as reps. Com carga no cinto, registre a carga adicional."},
+      {id:"triceps-corda", name:"Tríceps corda", scheme:"3 × 12–15", sets:3, rir:"RIR 2",
+       cue:"Abra a corda no final, cotovelo colado."},
+      {id:"triceps-frances", name:"Tríceps francês (halter)", scheme:"2 × 10–12", sets:2, rir:"RIR 2",
+       cue:"Alongamento máximo atrás da cabeça — a cabeça longa só cresce alongada."}
+    ]
+  },
+  {
+    letter:"3", short:"MMII B", focus:"Glúteo + posterior", mmii:true,
+    intent:"O dia que muda seu físico. <b>Hip thrust é o exercício-âncora do ciclo</b>. Búlgaro entra com regressão inteligente: é difícil porque é exatamente o que falta.",
+    exercises:[
+      {id:"hipthrust", name:"Hip thrust (barra)", scheme:"4 × 8–10", sets:4, rir:"RIR 1", key:true,
+       cue:"Rampa de 2 séries. Pausa de 2s no topo. Meta da Fase 1: +30 kg sobre a carga inicial. Este número define o ciclo."},
+      {id:"rdl", name:"Levantamento romeno (RDL)", scheme:"4 × 8–10", sets:4, rir:"RIR 2", key:true,
+       cue:"Quadril para trás, barra colada na perna. Sensação de estiramento no posterior = rep certa."},
+      {id:"bulgaro", name:"Agachamento búlgaro", scheme:"3 × 8–10 /perna", sets:3, rir:"RIR 2",
+       cue:"Semanas 1–2: peso corporal (registre 0 kg). Semanas 3–4: halteres 8–10 kg. Depois: progressão normal. Reps = por perna."},
+      {id:"flexora", name:"Mesa flexora", scheme:"3 × 10–12", sets:3, rir:"RIR 1–2",
+       cue:"1s na contração, excêntrica de 3s."},
+      {id:"abducao", name:"Abdução na máquina", scheme:"3 × 15–20", sets:3, rir:"RIR 1",
+       cue:"Tronco inclinado à frente = glúteo médio. Queimação é o objetivo."},
+      {id:"pant-sent", name:"Panturrilha sentado", scheme:"4 × 12–15", sets:4, rir:"RIR 1",
+       cue:"Sóleo. Amplitude total, pausa embaixo."}
+    ]
+  },
+  {
+    letter:"4", short:"COSTAS + BÍCEPS", focus:"Puxar", mmii:false,
+    intent:"Densidade de costas sustenta a estética (V-taper valoriza a cintura) e o Hyrox — remo, sled pull e farmer's carry cobram exatamente isso.",
+    exercises:[
+      {id:"puxada", name:"Barra fixa (ou puxada aberta)", scheme:"4 × 6–10", sets:4, rir:"RIR 1–2", key:true,
+       cue:"Peso corporal: registre 0 kg + reps. Com carga no cinto: registre a carga adicional."},
+      {id:"remada-curvada", name:"Remada curvada (barra)", scheme:"4 × 8–10", sets:4, rir:"RIR 2", key:true,
+       cue:"Tronco a ~45°, barra na direção do umbigo. Se balançou, a carga está errada."},
+      {id:"serrote", name:"Remada unilateral (serrote)", scheme:"3 × 10–12", sets:3, rir:"RIR 2",
+       cue:"Amplitude longa: alonga embaixo, cotovelo passa a linha do tronco."},
+      {id:"pulldown", name:"Pulldown braço reto", scheme:"3 × 12–15", sets:3, rir:"RIR 2",
+       cue:"Braços quase estendidos o tempo todo."},
+      {id:"rosca-direta", name:"Rosca direta (barra)", scheme:"3 × 8–10", sets:3, rir:"RIR 2",
+       cue:"Cotovelos fixos, excêntrica controlada."},
+      {id:"rosca-martelo", name:"Rosca martelo", scheme:"3 × 10–12", sets:3, rir:"RIR 2",
+       cue:"Seus 22 kg estão fortes. Suba quando fechar 12 limpas nas 3 séries."}
+    ]
+  },
+  {
+    letter:"5", short:"OMBROS + ABDOME", focus:"Deltoides + core completo", mmii:false,
+    intent:"Ombro largo amplia o V e 'estreita' visualmente cintura e flancos. Abdome recebe a sessão completa da rotação aqui.",
+    exercises:[
+      {id:"desenvolvimento", name:"Desenvolvimento (halteres)", scheme:"4 × 6–8", sets:4, rir:"RIR 1–2", key:true,
+       cue:"Registre o peso de CADA halter. Comece nos 18 kg e construa. Rampa antes."},
+      {id:"lateral", name:"Elevação lateral (halteres)", scheme:"4 × 12–15 + drop", sets:4, rir:"até falha na última",
+       cue:"Última série: drop duplo (registre a carga inicial dela). Cotovelo lidera."},
+      {id:"lateral-cabo", name:"Elevação lateral no cabo (unilateral)", scheme:"3 × 12–15", sets:3, rir:"RIR 1",
+       cue:"Tensão desde a posição baixa."},
+      {id:"facepull", name:"Face pull", scheme:"3 × 15", sets:3, rir:"RIR 2",
+       cue:"Puxe para a testa, rotação externa no final. Inegociável para quem faz supino há 18 anos."},
+      {id:"abs-cable", name:"Cable crunch pesado", scheme:"4 × 10–12", sets:4, rir:"RIR 1",
+       cue:"Progressão de carga como qualquer exercício. Flexione a coluna, não o quadril."},
+      {id:"abs-pernas", name:"Elevação de pernas (barra fixa)", scheme:"3 × máx", sets:3, rir:"falha técnica",
+       cue:"Registre 0 kg + reps alcançadas. Pelve enrola no final."},
+      {id:"abs-lateral", name:"Prancha lateral", scheme:"3 × 30s /lado", sets:3, rir:"—", time:true,
+       cue:"Registre os segundos no campo de reps (ex: 30, 35, 40). Oblíquos treinados + déficit futuro = flanco resolvido."}
+    ]
+  }
+];
+const KEY_EXERCISES = [];
+PROGRAM.forEach(d=>d.exercises.forEach(ex=>{ if(ex.key) KEY_EXERCISES.push({...ex, day:d.short}); }));
+
+/* ================= STORAGE + MIGRAÇÃO ================= */
+const memStore = {exercises:{}, sessions:[], legacy:{}};
+function blankSets(n){ return Array.from({length:n},()=>({r:"",w:""})); }
+function loadData(){
+  try{
+    const v3 = localStorage.getItem("forge-v3");
+    if(v3) return JSON.parse(v3);
+    // migração v2 → v3
+    const v2raw = localStorage.getItem("forge-v2");
+    if(v2raw){
+      const v2 = JSON.parse(v2raw);
+      const migrated = {exercises:{}, sessions:v2.sessions||[], legacy:{}};
+      Object.keys(v2.exercises||{}).forEach(id=>{
+        const rec = v2.exercises[id];
+        const def = findExercise(id);
+        const n = def ? def.sets : 3;
+        migrated.exercises[id] = {
+          sets: blankSets(n).map(s=>({r:"", w: rec.load||""})),
+          note: rec.note||""
+        };
+        if(rec.history && rec.history.length) migrated.legacy[id] = rec.history;
+      });
+      return migrated;
+    }
+    // migração v1 → v3
+    const v1raw = localStorage.getItem("forge-loads");
+    if(v1raw){
+      const v1 = JSON.parse(v1raw);
+      const migrated = {exercises:{}, sessions:[], legacy:{}};
+      Object.keys(v1).forEach(id=>{
+        const rec = v1[id];
+        const def = findExercise(id);
+        const n = def ? def.sets : 3;
+        migrated.exercises[id] = {sets: blankSets(n).map(s=>({r:"",w:rec.load||""})), note: rec.note||""};
+        if(rec.history && rec.history.length) migrated.legacy[id] = rec.history;
+      });
+      return migrated;
+    }
+    return {exercises:{}, sessions:[], legacy:{}};
+  }catch(e){ return memStore; }
+}
+function findExercise(id){
+  for(const d of PROGRAM) for(const ex of d.exercises) if(ex.id===id) return ex;
+  return null;
+}
+function saveData(){
+  try{ localStorage.setItem("forge-v3", JSON.stringify(DATA)); }
+  catch(e){ Object.assign(memStore, DATA); }
+}
+let DATA = loadData();
+DATA.exercises = DATA.exercises||{};
+DATA.sessions = DATA.sessions||[];
+DATA.legacy = DATA.legacy||{};
+
+function getExRec(id){
+  if(!DATA.exercises[id]){
+    const def = findExercise(id);
+    DATA.exercises[id] = {sets: blankSets(def?def.sets:3), note:""};
+  }
+  const def = findExercise(id);
+  if(def && DATA.exercises[id].sets.length !== def.sets){
+    const old = DATA.exercises[id].sets;
+    DATA.exercises[id].sets = blankSets(def.sets).map((s,i)=> old[i]||s);
+  }
+  return DATA.exercises[id];
+}
+
+/* ================= UPDATES POR SÉRIE ================= */
+function updateSet(id, idx, field, value){
+  const rec = getExRec(id);
+  rec.sets[idx][field] = value;
+  saveData();
+  flashSave(id);
+}
+function updateNote(id, value){
+  const rec = getExRec(id);
+  rec.note = value;
+  saveData();
+  flashSave(id);
+}
+function flashSave(id){
+  const el = document.getElementById("save-"+id);
+  if(!el) return;
+  el.classList.add("on");
+  clearTimeout(el._t);
+  el._t = setTimeout(()=>el.classList.remove("on"), 1400);
+}
+function fmtDate(iso){ const p=iso.split("-"); return p[2]+"/"+p[1]; }
+
+/* ================= SÉRIES HISTÓRICAS (top set por sessão) ================= */
+function getSeries(id){
+  const pts = [];
+  (DATA.legacy[id]||[]).forEach(h=>pts.push({d:h.d, v:parseFloat(h.v)}));
+  DATA.sessions.forEach(s=>{
+    if(s.log && s.log[id]){
+      const loads = s.log[id].sets.map(x=>parseFloat(x.w)).filter(x=>!isNaN(x));
+      if(loads.length) pts.push({d:s.date, v:Math.max(...loads)});
+    }
+  });
+  pts.sort((a,b)=>a.d<b.d?-1:1);
+  return pts;
+}
+
+/* ================= SESSÕES / ROTAÇÃO ================= */
+function nextDayIndex(){ return DATA.sessions.length % PROGRAM.length; }
+function currentRotation(){ return Math.floor(DATA.sessions.length / PROGRAM.length) + 1; }
+
+function completeSession(dayIndex){
+  const expected = nextDayIndex();
+  const today = new Date().toISOString().slice(0,10);
+  const already = DATA.sessions.some(s=>s.date===today);
+  if(already && !confirm("Você já concluiu uma sessão hoje. Registrar mais uma?")) return;
+  if(dayIndex!==expected){
+    const ok = confirm("O sistema esperava o DIA "+PROGRAM[expected].letter+" ("+PROGRAM[expected].short+
+      "). Registrar o DIA "+PROGRAM[dayIndex].letter+" mesmo assim? (Troca de rotação — a contagem segue a partir daqui.)");
+    if(!ok) return;
+  }
+  // snapshot das séries do dia
+  const log = {};
+  PROGRAM[dayIndex].exercises.forEach(ex=>{
+    const rec = getExRec(ex.id);
+    const hasData = rec.sets.some(s=>s.r!==""||s.w!=="");
+    if(hasData) log[ex.id] = {sets: rec.sets.map(s=>({r:s.r, w:s.w}))};
+  });
+  DATA.sessions.push({date: today, day: dayIndex, log});
+  saveData();
+  renderCommand(); renderNav(); renderFinishBars(); renderLastSession(dayIndex); renderCharts(); renderReport();
+  const nxt = PROGRAM[nextDayIndex()];
+  toast("SESSÃO REGISTRADA · ROTAÇÃO "+currentRotation()+" · PRÓXIMO: DIA "+nxt.letter+" — "+nxt.short);
+}
+
+function lastSessionOf(dayIndex){
+  for(let i=DATA.sessions.length-1;i>=0;i--){
+    if(DATA.sessions[i].day===dayIndex && DATA.sessions[i].log) return DATA.sessions[i];
+  }
+  return null;
+}
+
+function renderCommand(){
+  const nIdx = nextDayIndex();
+  const nd = PROGRAM[nIdx];
+  document.getElementById("cc-next").innerHTML = "DIA "+nd.letter+" <em>· "+nd.short+"</em>";
+  const total = DATA.sessions.length;
+  const last = total ? DATA.sessions[total-1] : null;
+  document.getElementById("cc-next-sub").textContent = last
+    ? "Última: DIA "+PROGRAM[last.day].letter+" em "+fmtDate(last.date)+" · os campos guardam seus últimos valores — edite ao progredir."
+    : "Preencha reps e carga por série durante o treino. Concluir a sessão fotografa tudo no histórico.";
+  document.getElementById("cc-rotation").innerHTML = currentRotation()+"<small>/CICLO</small>";
+  document.getElementById("cc-total").textContent = total;
+  const weeks = Math.max(0, Math.ceil((RACE_DATE - new Date())/(7*86400000)));
+  document.getElementById("cc-race").textContent = weeks;
+}
+
+/* ================= RENDER DIAS ================= */
+const nav = document.getElementById("daynav");
+const container = document.getElementById("days-container");
+let currentView = 0;
+
+function renderNav(){
+  nav.innerHTML = "";
+  const nIdx = nextDayIndex();
+  PROGRAM.forEach((day,i)=>{
+    const btn = document.createElement("button");
+    btn.className = "dbtn"+(day.mmii?" mmii":"")+(i===currentView?" active":"")+(i===nIdx?" next":"");
+    btn.innerHTML = `<span class="d-letter">Dia ${day.letter}</span><span class="d-focus">${day.short}</span>`;
+    btn.onclick = ()=>showDay(i);
+    nav.appendChild(btn);
+  });
+}
+
+function renderDays(){
+  container.innerHTML = "";
+  PROGRAM.forEach((day,i)=>{
+    const sec = document.createElement("section");
+    sec.className = "day-section"+(i===currentView?" show":"");
+    sec.id = "day-"+i;
+    const exHtml = day.exercises.map(ex=>{
+      const rec = getExRec(ex.id);
+      const repsLabel = ex.time ? "SEG" : "REPS";
+      const rows = rec.sets.map((s,idx)=>`
+        <div class="set-row">
+          <div class="set-num">${idx===0?"<b>TOP</b>":"SÉRIE"} ${idx+1}</div>
+          <input type="number" inputmode="decimal" placeholder="${repsLabel.toLowerCase()}" value="${s.r}"
+            onchange="updateSet('${ex.id}',${idx},'r',this.value)">
+          <input type="number" inputmode="decimal" step="0.5" placeholder="kg" value="${s.w}"
+            onchange="updateSet('${ex.id}',${idx},'w',this.value)">
+          <div></div>
+        </div>`).join("");
+      return `
+      <div class="ex${ex.key?" key":""}">
+        <div class="ex-top">
+          <div class="ex-name">${ex.name}${ex.key?'<span class="ex-key-tag">CHAVE</span>':""}</div>
+          <div class="ex-scheme">${ex.scheme} <span class="rir">· ${ex.rir}</span></div>
+        </div>
+        <p class="ex-cue">${ex.cue}</p>
+        <div class="set-table">
+          <div class="set-head"><div></div><div>${repsLabel}</div><div>CARGA (KG)</div><div></div></div>
+          ${rows}
+        </div>
+        <div class="ex-note-row">
+          <div class="field">
+            <label>ANOTAÇÃO</label>
+            <input type="text" placeholder="ex: fechou 8-8-8-7 → subir 2,5kg" value="${(rec.note||"").replace(/"/g,"&quot;")}"
+              onchange="updateNote('${ex.id}',this.value)">
+          </div>
+          <div class="save-flag" id="save-${ex.id}">✓ SALVO</div>
+        </div>
+        <div class="ex-last" id="last-${ex.id}"></div>
+      </div>`;
+    }).join("");
+    sec.innerHTML = `
+      <div class="ghost-num">${day.letter}</div>
+      <div class="day-header">
+        <div class="d-tag">ROTAÇÃO ${day.letter}/5 · ${day.mmii?"PRIORIDADE":"MANUTENÇÃO FORTE"}</div>
+        <h2>${day.short}<span>${day.focus}</span></h2>
+        <p class="d-intent">${day.intent}</p>
+      </div>
+      <div class="ex-list">${exHtml}</div>
+      <div class="finish-bar">
+        <button class="finish-btn" onclick="completeSession(${i})">■ CONCLUIR SESSÃO — DIA ${day.letter}</button>
+        <div class="finish-note" id="fnote-${i}"></div>
+      </div>`;
+    container.appendChild(sec);
+    renderLastSession(i);
+  });
+  renderFinishBars();
+}
+
+function renderLastSession(dayIndex){
+  const last = lastSessionOf(dayIndex);
+  PROGRAM[dayIndex].exercises.forEach(ex=>{
+    const el = document.getElementById("last-"+ex.id);
+    if(!el) return;
+    if(last && last.log[ex.id]){
+      const sets = last.log[ex.id].sets
+        .filter(s=>s.r!==""||s.w!=="")
+        .map(s=>`${s.r||"—"}×${s.w||"—"}kg`).join(" · ");
+      el.innerHTML = sets ? `ÚLTIMA SESSÃO (${fmtDate(last.date)}): <span>${sets}</span>` : "";
+    } else el.innerHTML = "";
+  });
+}
+
+function renderFinishBars(){
+  const nIdx = nextDayIndex();
+  PROGRAM.forEach((day,i)=>{
+    const note = document.getElementById("fnote-"+i);
+    if(!note) return;
+    note.innerHTML = i===nIdx
+      ? "<b>ESTE É O PRÓXIMO DA ROTAÇÃO.</b> Concluir fotografa as séries acima no histórico e avança o ciclo."
+      : "O próximo da rotação é o DIA "+PROGRAM[nIdx].letter+". Concluir este registra uma troca.";
+  });
+}
+function showDay(i){
+  currentView = i;
+  document.querySelectorAll(".dbtn").forEach((b,j)=>b.classList.toggle("active",j===i));
+  document.querySelectorAll(".day-section").forEach((s,j)=>s.classList.toggle("show",j===i));
+}
+
+/* ================= GRÁFICOS ================= */
+function renderCharts(){
+  const grid = document.getElementById("chart-grid");
+  grid.innerHTML = "";
+  KEY_EXERCISES.forEach(ex=>{
+    const h = getSeries(ex.id);
+    const card = document.createElement("div");
+    card.className = "chart-card";
+    let deltaHtml = `<div class="ch-delta flat">sem registros ainda</div>`;
+    let body = `<div class="chart-empty">CONCLUA SESSÕES PARA VER A CURVA</div>`;
+    if(h.length>=1){
+      const first=h[0].v, last=h[h.length-1].v, delta=last-first;
+      deltaHtml = h.length>=2
+        ? `<div class="ch-delta ${delta>0?"up":"flat"}">${first}kg → ${last}kg &nbsp;(${delta>0?"+":""}${delta.toFixed(1)}kg${first>0?" · "+((delta/first)*100).toFixed(0)+"%":""})</div>`
+        : `<div class="ch-delta flat">top set atual: ${first}kg</div>`;
+    }
+    if(h.length>=2){
+      const W=300,H=100,P=14;
+      const vals=h.map(x=>x.v);
+      const min=Math.min(...vals), max=Math.max(...vals), span=(max-min)||1;
+      const pts=h.map((x,i)=>[P+(i/(h.length-1))*(W-2*P), H-P-((x.v-min)/span)*(H-2*P)]);
+      const line=pts.map(p=>p.join(",")).join(" ");
+      const area=`M${pts[0][0]},${H} L`+pts.map(p=>p.join(",")).join(" L")+` L${pts[pts.length-1][0]},${H} Z`;
+      const dots=pts.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="${i===pts.length-1?"#FF6B3D":"#E8562A"}"/>`).join("");
+      body=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+        <path d="${area}" fill="rgba(232,86,42,.10)"/>
+        <polyline points="${line}" fill="none" stroke="#E8562A" stroke-width="2.5" stroke-linejoin="round"/>
+        ${dots}</svg>`;
+    }
+    card.innerHTML=`<div class="ch-name">${ex.name} <span style="color:var(--faint);font-size:.8em">· ${ex.day}</span></div>${deltaHtml}${body}`;
+    grid.appendChild(card);
+  });
+}
+
+/* ================= RELATÓRIO ================= */
+function renderReport(){
+  const body = document.getElementById("report-body");
+  body.innerHTML = "";
+  let progressing=0, stalled=0, empty=0;
+  KEY_EXERCISES.forEach(ex=>{
+    const h = getSeries(ex.id);
+    const tr = document.createElement("tr");
+    let load="—", evo="—", lastD="—", status=`<span class="status none">SEM DADOS</span>`;
+    if(h.length){
+      const first=h[0], last=h[h.length-1];
+      load = last.v+" kg"; lastD = fmtDate(last.d);
+      if(h.length>=2) evo = ((last.v-first.v)>0?"+":"")+(last.v-first.v).toFixed(1)+" kg";
+      // estagnação: top set não sobe há 3+ registros OU 21+ dias
+      let lastIncrease = h[0].d;
+      for(let i=1;i<h.length;i++) if(h[i].v>h[i-1].v) lastIncrease=h[i].d;
+      const daysSince = Math.floor((new Date()-new Date(lastIncrease))/86400000);
+      if(h.length>=3 && daysSince>21){ status=`<span class="status stall">ESTAGNADO — REVISAR</span>`; stalled++; }
+      else { status=`<span class="status up">PROGREDINDO</span>`; progressing++; }
+    } else empty++;
+    tr.innerHTML=`<td class="rt-ex">${ex.name}</td><td class="mono">${load}</td><td class="mono">${evo}</td><td class="mono">${lastD}</td><td>${status}</td>`;
+    body.appendChild(tr);
+  });
+  const s = document.getElementById("report-summary");
+  if(DATA.sessions.length===0 && empty===KEY_EXERCISES.length){
+    s.innerHTML = "<b>Ciclo aguardando dados.</b> A partir da primeira rotação completa, este relatório mostra onde você está progredindo e onde precisa intervir — carga, técnica ou recuperação.";
+  } else {
+    s.innerHTML = `<b>Leitura do ciclo:</b> ${progressing} exercício(s)-chave progredindo, ${stalled} estagnado(s), ${empty} sem registro. `
+      + (stalled>0 ? "<b>Estagnado há 3+ semanas não é platô ainda — é sinal.</b> Revise nesta ordem: sono → técnica → RIR real (você está mesmo a 1 rep da falha?) → só então volume."
+                   : "Mantenha o padrão: carga sobe quando o topo da faixa fecha em todas as séries.");
+  }
+}
+
+/* ================= EXPORT / IMPORT ================= */
+function exportData(){
+  const blob = new Blob([JSON.stringify(DATA,null,2)],{type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "forge-backup-"+new Date().toISOString().slice(0,10)+".json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast("BACKUP EXPORTADO");
+}
+function importData(input){
+  const file = input.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e=>{
+    try{
+      const p = JSON.parse(e.target.result);
+      if(!p.exercises && !p.sessions) throw new Error("formato");
+      // aceita backup v2 (exercises com .load) ou v3 (exercises com .sets)
+      const isV2 = p.exercises && Object.values(p.exercises).some(r=>r && r.load!==undefined && !r.sets);
+      if(isV2){
+        const mig = {exercises:{}, sessions:p.sessions||[], legacy:{}};
+        Object.keys(p.exercises).forEach(id=>{
+          const rec = p.exercises[id];
+          const def = findExercise(id);
+          mig.exercises[id] = {sets: blankSets(def?def.sets:3).map(s=>({r:"",w:rec.load||""})), note:rec.note||""};
+          if(rec.history) mig.legacy[id]=rec.history;
+        });
+        DATA = mig;
+      } else {
+        DATA = {exercises:p.exercises||{}, sessions:p.sessions||[], legacy:p.legacy||{}};
+      }
+      saveData();
+      renderAll();
+      toast("BACKUP RESTAURADO · "+DATA.sessions.length+" SESSÕES");
+    }catch(err){ toast("ARQUIVO INVÁLIDO — use um backup exportado daqui"); }
+  };
+  reader.readAsText(file);
+  input.value = "";
+}
+
+/* ================= TOAST / FASES / INIT ================= */
+function toast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(t._t);
+  t._t = setTimeout(()=>t.classList.remove("show"), 3200);
+}
+const TRANSITIONS = [
+  {date:"2026-10-01", title:"TRANSIÇÃO PARA A FASE 02 — ESPECÍFICO HYROX",
+   text:"A ficha atual é da <b>Fase 1 (Construção)</b> e precisa ser regenerada: volume −35%, MMII pesado 1× por rotação e corrida estruturada entram. <b>Exporte seu backup e leve ao Claude</b> — os ajustes da Fase 2 serão calibrados pelo seu histórico real."},
+  {date:"2026-11-16", title:"TRANSIÇÃO PARA A FASE 03 — DEFINIÇÃO",
+   text:"Prova concluída. Hora do corte que revela o trabalho: <b>exporte o backup e leve ao Claude</b> para gerar a ficha da Fase 3 junto com o protocolo de dieta em déficit."}
+];
+function initPhaseAlert(){
+  const now = new Date();
+  const DAY = 86400000;
+  for(const t of TRANSITIONS){
+    const d = new Date(t.date);
+    const diff = (d - now)/DAY;
+    // aviso: de 10 dias antes até 14 dias depois da data de transição
+    if(diff <= 10 && diff >= -14){
+      const el = document.getElementById("phase-alert");
+      document.getElementById("pa-title").textContent = t.title + (diff>0 ? " · EM "+Math.ceil(diff)+" DIA(S)" : " · AGORA");
+      document.getElementById("pa-text").innerHTML = t.text;
+      el.classList.add("show");
+      break;
+    }
+  }
+}
+function initPhases(){
+  const now = new Date();
+  document.querySelectorAll(".phase").forEach(p=>{
+    const start=new Date(p.dataset.start), end=new Date(p.dataset.end);
+    if(now>=start && now<=end){
+      p.classList.add("current","active");
+      document.querySelector(`.phase-detail[data-detail="${p.dataset.phase}"]`).classList.add("show");
+    }
+    p.onclick = ()=>{
+      document.querySelectorAll(".phase").forEach(x=>x.classList.toggle("active",x===p));
+      document.querySelectorAll(".phase-detail").forEach(d=>d.classList.toggle("show",d.dataset.detail===p.dataset.phase));
+    };
+  });
+  if(!document.querySelector(".phase.active")){
+    document.querySelector(".phase").classList.add("active");
+    document.querySelector(".phase-detail").classList.add("show");
+  }
+}
+function renderAll(){
+  currentView = nextDayIndex();
+  renderCommand(); renderNav(); renderDays(); renderCharts(); renderReport();
+}
+initPhases();
+initPhaseAlert();
+renderAll();
+</script>
+</body>
+</html>
